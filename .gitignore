@@ -1,0 +1,9 @@
+.idea
+/start-*.sh
+/logs/
+/.codex
+/The-Originals/
+skills-lock.json
+.agents
+.pi
+.claude
