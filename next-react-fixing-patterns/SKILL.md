@@ -79,6 +79,7 @@ Then choose only the applicable patterns below. Do not load irrelevant constrain
 3. Provide touch and keyboard alternatives for essential hover-triggered behavior.
 4. Scale motion, density, and content width by viewport when the UI uses heavy visual effects.
 5. Prevent accidental text wrapping on controls only when that improves usability rather than causing overflow elsewhere.
+6. Maintain semantic and ARIA parity across responsive variants — desktop and mobile versions of the same control must carry equivalent semantic state (see Pattern 12).
 
 ---
 
@@ -127,7 +128,7 @@ Then choose only the applicable patterns below. Do not load irrelevant constrain
 
 ### Fix Rules
 
-1. Apply stretch or equal-height rules consistently across the full wrapper chain when the layout needs equal heights.
+1. Apply stretch or equal-height rules to the full wrapper chain when the layout needs equal heights. The typical failure is fixing only one level — the fix must propagate from the outermost container through every intermediate wrapper to the innermost content.
 2. Do not gate structural layout rules behind a theme or mode unless the layout itself genuinely changes by state.
 3. Choose the grouping layout primitive that matches the behavior you need: grid for structure, flex for wrapping and centering, or an existing project abstraction.
 4. If the design does not require equal heights, do not force them.
@@ -144,7 +145,7 @@ Then choose only the applicable patterns below. Do not load irrelevant constrain
 
 ### Fix Rules
 
-1. Start with conservative defaults for motion-heavy interfaces.
+1. Start with conservative defaults for motion-heavy interfaces. If the first reduction is still slow, overshoot further rather than iterating incrementally — the first reduction is rarely sufficient.
 2. Scale effect intensity by viewport, device capability, or project-specific performance controls when available.
 3. Reduce count, blur, shadow, and animation overlap before adding more complexity.
 4. Respect reduced-motion preferences when the project contains non-essential animation.
@@ -199,6 +200,14 @@ Follow with a residual cleanup pass. The first removal rarely catches everything
 2. When porting UI patterns, translate the dependency boundary as well as the visual markup.
 3. Audit imports when mixing libraries or copying examples from other stacks.
 
+### SSR And Hydration Safety
+
+When the project uses server-side rendering or static generation:
+
+1. Preserve client-only rendering guards (deferred mounting, dynamic imports with SSR disabled). They are load-bearing — never remove them without understanding why they exist.
+2. Do not use browser-only APIs (`document`, `window`, `localStorage`) in server code paths.
+3. When porting UI across stacks, audit both imports and rendering assumptions — a component that works client-side may crash or produce mismatched markup when server-rendered.
+
 ### Examples
 
 - `next/image`, `next/link`, and `next-themes` belong in Next.js-aware codepaths.
@@ -235,6 +244,56 @@ If the project is a demo, template, or showcase rather than a live product:
 
 ---
 
+## Pattern 12 - Accessibility And Interaction Semantics
+
+**Impact:** High. Incorrect ARIA is worse than no ARIA — it actively misleads assistive technology.
+
+### Symptoms
+
+- Dropdown or popover uses `role="menu"` without full keyboard navigation (arrow keys, Home/End, typeahead)
+- `aria-controls` points to an element that has been removed from the DOM by animation or conditional rendering
+- Screen reader does not announce content that appears dynamically
+- Desktop and mobile versions of the same control have different ARIA attributes
+- Visual indicators (stars, status dots, icons) have no text alternative
+- Buttons inside forms submit unexpectedly
+
+### Fix Rules
+
+1. Default to disclosure semantics (`aria-expanded` + `aria-controls`) for dropdowns, popovers, and collapsible panels. Only use `role="menu"` when the full keyboard navigation contract is implemented.
+2. Set `aria-controls` only when the referenced element exists in the DOM. If conditional rendering or animation removes the target, nullify the attribute.
+3. Place `aria-live` on a persistent wrapper that is always in the DOM. If the region mounts together with its content, nothing is announced. Swap content inside the wrapper, not the wrapper itself.
+4. Verify ARIA parity across responsive variants. Every semantic attribute on a desktop element must appear on its mobile or alternate-breakpoint counterpart.
+5. Non-text indicators (icons, stars, status badges) that convey meaning must be exposed to assistive technology — via `role="img"` with `aria-label`, `aria-labelledby`, or visually hidden text. Purely decorative visuals and icons whose meaning is already conveyed by adjacent text must be hidden (`aria-hidden="true"` or equivalent).
+6. Buttons inside forms default to `type="submit"`. Every button that is not a submit trigger needs explicit `type="button"`.
+7. Escape-to-close is required for popovers, overlays, floating menus, and similar dismissible layers — not for plain disclosures like accordions or collapsible sections. Attach the keyboard listener only while the widget is open.
+8. When the project is localized, all ARIA labels must come from the i18n system. Never hardcode fallback strings in a single language.
+
+---
+
+## Pattern 13 - Internationalization And Localization Integrity
+
+Apply this pattern when the project supports multiple locales or has an existing i18n system. Do not retrofit a translation mechanism into a single-language project just because this pattern exists.
+
+**Impact:** Moderate individually, but errors compound — a single missed key causes runtime blanks or wrong-language text in production.
+
+### Symptoms
+
+- Inline language conditionals (`lang === 'x' ? ... : ...`) instead of translation keys
+- Adding a key to one locale but not others causes undefined rendering
+- Translation strings contain `{value}` placeholders but call sites do not substitute them
+- Cross-cutting UI strings (dismiss, close, skip-to-content) buried inside feature-specific translation namespaces
+- Server-rendered or statically-built pages use client-side translation hooks that are unavailable at build time
+
+### Fix Rules
+
+1. All user-facing strings must go through the project's existing translation mechanism. No inline language conditionals.
+2. Locale data structures must maintain parity across all supported languages — identical keys, identical nesting. When a key is added or removed in one locale, update all others.
+3. Every placeholder in a translation string (`{value}`, `{count}`, etc.) must have a matching substitution at every call site. Grep translation files for placeholders and verify each one.
+4. Namespace translation keys by scope: `nav.*`, `seo.*`, `ui.*`, `contact.*`. Cross-cutting UI strings belong in a shared top-level namespace, not inside section-specific buckets.
+5. Server-rendered or statically-built contexts must use the runtime-appropriate translation access pattern (direct imports, build-time resolution) instead of client-side hooks.
+
+---
+
 ## Pre-Delivery Checklist
 
 YOU MUST verify all applicable items before declaring a UI component done.
@@ -262,9 +321,28 @@ YOU MUST verify all applicable items before declaring a UI component done.
 
 **Infrastructure And Hygiene**
 - [ ] Framework-specific imports match the actual runtime
+- [ ] Client-only rendering guards intact when the project uses SSR
+- [ ] No browser-only APIs in server code paths
 - [ ] Decorative layers do not block interaction
 - [ ] Removed features have no obvious residual references
 - [ ] Demo or screenshot behavior is handled if the project needs it
+
+**Accessibility And ARIA Authoring**
+- [ ] Disclosure pattern (not menu) for dropdowns and popovers unless full keyboard nav is implemented
+- [ ] `aria-controls` conditional on target element being in DOM
+- [ ] `aria-live` on persistent wrapper, not conditionally mounted content
+- [ ] ARIA attribute parity between desktop and mobile responsive variants
+- [ ] Meaningful non-text indicators are exposed to assistive technology; decorative visuals are hidden
+- [ ] Non-submit buttons inside forms have explicit `type="button"`
+- [ ] Escape-to-close on popovers, overlays, and floating menus (not plain disclosures)
+- [ ] ARIA labels from i18n system when the project is localized
+
+**Internationalization And Localization** (when the project supports multiple locales)
+- [ ] All user-facing strings come from the project's i18n system
+- [ ] All locales have identical key structure
+- [ ] Template placeholders have matching substitution at call sites
+- [ ] Server or static contexts use appropriate translation access, not client-side hooks
+- [ ] Cross-cutting UI strings in a shared namespace, not section-specific buckets
 
 <KEY_REMINDERS>
 - Discover the project surface BEFORE writing any fix. Skip patterns that don't apply.
