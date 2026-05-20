@@ -8,6 +8,7 @@ Portable SKILL.md-based frontend skills for Codex, Claude, and other AI coding a
 |---|---|
 | `a11y-check-local` | Run instant WCAG 2.2 accessibility audits on a live local dev server and fix violations |
 | `next-react-fixing-patterns` | Pre-delivery checklist and diagnostic guide for UI work in Next.js, React, and other web projects |
+| `umami-analytics-web` | Implement privacy-first Umami Analytics v3 tracking, custom events, revenue, funnels, pixels, links, and GA4 migration guidance for web projects |
 
 ## Install
 
@@ -18,6 +19,7 @@ npx skills add idimsh/tdds-frontend-skills -y
 # Single skill
 npx skills add idimsh/tdds-frontend-skills -y --skill a11y-check-local
 npx skills add idimsh/tdds-frontend-skills -y --skill next-react-fixing-patterns
+npx skills add idimsh/tdds-frontend-skills -y --skill umami-analytics-web
 ```
 
 ## Structure

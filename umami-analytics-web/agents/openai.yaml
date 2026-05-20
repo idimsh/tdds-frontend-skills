@@ -1,0 +1,5 @@
+interface:
+  display_name: Umami Analytics Web
+  short_description: Implement privacy-first Umami tracking, events, links, pixels, funnels, revenue, and GA4 comparisons for websites.
+  icon: bar-chart-3
+  brand_color: '#111827'
